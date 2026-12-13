@@ -1,5 +1,8 @@
 name: Lint
 
+permissions:
+  contents: read
+
 defaults:
   run:
     working-directory: vizro-core # but could be any folder
@@ -9,27 +12,26 @@ on:
     branches: [main]
   pull_request:
     branches:
-      - main
 
 env:
   PYTHONUNBUFFERED: 1
   FORCE_COLOR: 1
-  PYTHON_VERSION: "3.11"
+  PYTHON_VERSION: "3.14"
 
 jobs:
   lint-vizro-all:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Python ${{ env.PYTHON_VERSION }}
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
       - name: Install Hatch
-        run: pip install --upgrade hatch
+        run: pip install hatch
 
       - name: Lint
         run: hatch run lint
