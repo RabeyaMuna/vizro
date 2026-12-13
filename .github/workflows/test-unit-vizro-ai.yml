@@ -1,5 +1,8 @@
 name: Unit tests for VizroAI
 
+permissions:
+  contents: read
+
 defaults:
   run:
     working-directory: vizro-ai
@@ -9,7 +12,6 @@ on:
     branches: [main]
   pull_request:
     branches:
-      - main
 
 env:
   PYTHONUNBUFFERED: 1
@@ -17,38 +19,63 @@ env:
 
 jobs:
   test-unit-vizro-ai:
-    name: test-unit-vizro-ai on Py${{ matrix.python-version }} ${{ matrix.label }}
+    name: test-unit-vizro-ai on Py${{ matrix.config.python-version }} ${{ matrix.config.label }}
 
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.config.os }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - python-version: "3.9"
-            hatch-env: all.py3.9
-          - python-version: "3.10"
-            hatch-env: all.py3.10
+        # This is not a nice way to define the matrix, but it's the only way that's possible so that we only run
+        # the job on Windows on merge to main rather than in every PR. See:
+        # https://stackoverflow.com/questions/66025220/paired-values-in-github-actions-matrix
+        # https://github.com/orgs/community/discussions/26253
+        # https://github.com/actions/runner/issues/1985
+        config:
           - python-version: "3.11"
             hatch-env: all.py3.11
+            os: ubuntu-latest
           - python-version: "3.12"
             hatch-env: all.py3.12
+            os: ubuntu-latest
+          - python-version: "3.13"
+            hatch-env: all.py3.13
+            os: ubuntu-latest
+          - python-version: "3.14"
+            hatch-env: all.py3.14
+            os: ubuntu-latest
+          - python-version: "3.15"
+            hatch-env: all.py3.15
+            os: ubuntu-latest
           - python-version: "3.11"
             hatch-env: lower-bounds
+            os: ubuntu-latest
             label: lower bounds
+          - python-version: "3.14"
+            hatch-env: all.py3.14
+            os: windows-latest
+            label: Windows
+        is_non_release_pr:
+          - ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release')}}
+        exclude:
+          - is_non_release_pr: true
+            config:
+              python-version: "3.14"
+              hatch-env: all.py3.14
+              os: windows-latest
+              label: Windows
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+      - name: Set up Python ${{ matrix.config.python-version }}
+        uses: actions/setup-python@v7
         with:
-          python-version: ${{ matrix.python-version }}
-
+          python-version: ${{ matrix.config.python-version }}
       - name: Install Hatch
-        run: pip install --upgrade hatch
+        run: pip install hatch
 
-      - name: List dependencies
-        run: hatch run ${{ matrix.hatch-env }}:pip freeze
+      - name: Show dependency tree
+        run: hatch run ${{ matrix.config.hatch-env }}:pip tree
 
       - name: Run unit tests
-        run: hatch run ${{ matrix.hatch-env }}:test-unit-coverage
+        run: hatch run ${{ matrix.config.hatch-env }}:test-unit-coverage
